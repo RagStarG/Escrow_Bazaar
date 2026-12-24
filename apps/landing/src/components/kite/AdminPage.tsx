@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
   AlertTriangle,
   ArrowUpRight,
   Check,
@@ -9,7 +8,6 @@ import {
   Download,
   Eye,
   EyeOff,
-  FileSpreadsheet,
   KeyRound,
   Lock,
   MessageSquare,
@@ -1139,7 +1137,7 @@ export default function AdminPage() {
       <header
         id="top-nav"
         data-hidden={navHidden ? "true" : undefined}
-        className="sticky top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-3.5"
+        className="sticky top-0 z-40 grid grid-cols-[1fr_auto] items-center gap-4 py-3.5 md:grid-cols-[auto_1fr_auto]"
         style={{ paddingInline: "var(--s-gutter)", background: "var(--s-bg)", borderBottom: "1px dashed var(--s-rule)" }}
       >
         <div className="flex items-center gap-3 justify-self-start">
@@ -1147,12 +1145,15 @@ export default function AdminPage() {
           <span className="str-badge" data-8b-motion="pop">Admin Ops</span>
         </div>
 
-        <nav aria-label="Admin Tabs" className="hidden items-center gap-5 md:flex">
+        <nav
+          aria-label="Admin Tabs"
+          className="col-span-full order-last flex flex-wrap items-center justify-center gap-4 pt-2 md:order-none md:col-span-1 md:flex-nowrap md:gap-5 md:pt-0"
+        >
           {(
             [
               { id: "overview", label: "Overview" },
-              { id: "transactions", label: "Transactions" },
-              { id: "deals", label: "Deal Room" },
+              { id: "transactions", label: `Transactions (${ledger.length})` },
+              { id: "deals", label: `Deal Room (${deals.length})` },
               { id: "database", label: "Database" },
               { id: "users", label: "Users & Catalog" },
             ] as const
@@ -1280,28 +1281,6 @@ export default function AdminPage() {
             ))}
           </div>
         </section>
-
-        {/* Pill Sub-Navigation */}
-        <div className="mt-8 flex flex-wrap gap-2.5">
-          {(
-            [
-              { id: "overview", label: "Live Overview", Icon: Activity },
-              { id: "transactions", label: `Transactions (${ledger.length})`, Icon: FileSpreadsheet },
-              { id: "deals", label: `Buyer ↔ Seller Deals (${deals.length})`, Icon: MessageSquare },
-              { id: "database", label: "Database Explorer (6 Tables)", Icon: Database },
-              { id: "users", label: `Users & Catalog (${users.length}/${listings.length})`, Icon: Users },
-            ] as const
-          ).map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={tab === id ? "str-btn-dark" : "str-btn-2"}
-            >
-              <Icon className="h-4 w-4" /> {label}
-            </button>
-          ))}
-        </div>
 
         {/* TAB 1: LIVE OVERVIEW */}
         <AnimatePresence mode="wait">
