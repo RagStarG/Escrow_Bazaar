@@ -238,7 +238,8 @@ export default function AdminPage() {
     e.preventDefault();
     setLoginError(null);
     const cleanEmail = loginEmail.trim().toLowerCase();
-    if (cleanEmail !== ADMIN_ALLOWED_EMAIL || loginCode !== ADMIN_PASSKEY) {
+    const cleanPasskey = loginCode.trim();
+    if (cleanEmail !== ADMIN_ALLOWED_EMAIL || cleanPasskey !== ADMIN_PASSKEY) {
       setLoginError("Access denied. Invalid authorized admin email or passkey.");
       return;
     }
