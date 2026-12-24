@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   Activity,
@@ -272,7 +272,306 @@ function StradeStyles() {
 .str-dashed-row { border-bottom: 1px dashed var(--s-rule); }
 .str-dashed-row-dark { border-top: 1px dashed var(--s-rule-dark); }
 .str-dashed-row-dark:last-child { border-bottom: 1px dashed var(--s-rule-dark); }
+
+/* STRADE Top Nav auto-hide */
+#top-nav {
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+#top-nav[data-hidden="true"] {
+  transform: translateY(-100%);
+}
+
+/* STRADE Motion Engine ([data-8b-live]) */
+[data-8b-live] {
+  --ease-6a9d03: linear(0, 0.1254, 0.2419, 0.3497, 0.4492, 0.5406, 0.6243, 0.7005, 0.7696, 0.8318, 0.8875, 0.9369, 0.9804, 1.0182, 1.0507, 1.0781, 1.1008, 1.119, 1.1331, 1.1433, 1.15, 1.1534, 1.1539, 1.1517, 1.1472, 1.1406, 1.1323, 1.1225, 1.1116, 1.0998, 1.0875, 1.0749, 1.0624, 1.0502, 1.0387, 1.0281, 1.0188, 1.011, 1.0051, 1.0013, 1);
+}
+[data-8b-live] [data-8b-motion~="pop"] {
+  animation-name: str-motion-pop-scale, str-motion-pop-rotate;
+  animation-duration: 0.6s;
+  animation-delay: calc(var(--i, 0) * 0.05s);
+  animation-timing-function: var(--ease-6a9d03);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+[data-8b-live] [data-8b-motion~="pop"].is-in {
+  animation-play-state: running;
+}
+[data-8b-live] [data-8b-motion~="open"] {
+  animation-name: str-motion-open-clippath;
+  animation-duration: 1.05s;
+  animation-delay: 0s;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+[data-8b-live] [data-8b-motion~="open"].is-in {
+  animation-play-state: running;
+}
+[data-8b-live] [data-8b-motion~="open"] img {
+  animation-name: str-motion-open-img-scale;
+  animation-duration: 1.25s;
+  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+[data-8b-live] [data-8b-motion~="open"].is-in img {
+  animation-play-state: running;
+}
+[data-8b-live] [data-8b-motion~="slab"] .ln,
+[data-8b-live] [data-8b-motion~="slab"]:not(:has(.ln)) {
+  display: block;
+  animation-name: str-motion-slab;
+  animation-duration: 0.9s;
+  animation-delay: calc(var(--i, 0) * 0.09s);
+  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+  --motion-slab-x: -22%;
+  --motion-slab-clip: inset(-15% 100% -15% 0%);
+}
+[data-8b-live] [data-8b-motion~="slab"] .ln:nth-child(even) {
+  --motion-slab-x: 22%;
+  --motion-slab-clip: inset(-15% 0% -15% 100%);
+}
+[data-8b-live] [data-8b-motion~="slab"].is-in .ln,
+[data-8b-live] [data-8b-motion~="slab"].is-in:not(:has(.ln)) {
+  animation-play-state: running;
+}
+
+@keyframes str-motion-slab {
+  0% { translate: var(--motion-slab-x) 0px; clip-path: var(--motion-slab-clip); }
+  99.998% { translate: 0px 0px; clip-path: inset(-15% 0% -15% 0%); }
+  100% { translate: 0px 0px; clip-path: none; }
+}
+@keyframes str-motion-pop-scale {
+  0% { scale: 0; }
+  100% { scale: 1; }
+}
+@keyframes str-motion-pop-rotate {
+  0% { rotate: 0deg; }
+  0.002% { rotate: -34.97deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes str-motion-open-clippath {
+  0% { clip-path: inset(0% 44% round 24px); }
+  99.998% { clip-path: inset(0% round 24px); }
+  100% { clip-path: none; }
+}
+@keyframes str-motion-open-img-scale {
+  0% { scale: 1.22; }
+  100% { scale: 1; }
+}
+
+/* scene:drop Tile Assembly */
+.drop__photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--s-backing);
+}
+[data-8b-live] .drop__photo:not([data-set]) > img { visibility: hidden; }
+[data-8b-live] .drop__photo[data-tiled] { overflow: visible; background: transparent; }
+[data-8b-live] .drop__photo[data-tiled][data-set] { overflow: hidden; }
+[data-8b-live] .drop__photo[data-set] .drop__tiles { visibility: hidden; }
+.drop__tiles { position: absolute; inset: 0; pointer-events: none; }
+.drop__tile {
+  position: absolute;
+  overflow: hidden;
+  will-change: translate, rotate;
+  animation-name: str-drop-tile;
+  animation-duration: 1s;
+  animation-delay: calc(0.15s + var(--drop-delay, 0s));
+  animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1);
+  animation-fill-mode: both;
+}
+.drop__tile img {
+  position: absolute;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+@keyframes str-drop-tile {
+  0% { translate: var(--drop-x) var(--drop-y); rotate: var(--drop-turn); }
+  100% { translate: 0% 0%; rotate: 0deg; }
+}
+
+/* scene:club Scroll-Driven Currency Lanes */
+[data-8b-live] .club__lanes {
+  view-timeline: --club-t1 block;
+  view-timeline-inset: 0;
+}
+[data-8b-live] .club__panel { overflow: clip; }
+[data-8b-live] .club__lanes > div > .club__run {
+  animation-name: str-club-run;
+  animation-timeline: --club-t1;
+  animation-range: cover 4vh cover 62vh;
+  animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  animation-fill-mode: both;
+}
+@keyframes str-club-run {
+  0% { translate: calc(var(--club-lane, 80px) * 0.28) 0px; }
+  100% { translate: 0px 0px; }
+}
+
+/* scene:repair Scattered Pile Cards */
+[data-8b-live] .rep__cards {
+  view-timeline: --repair-t1 block;
+  view-timeline-inset: 0;
+}
+[data-8b-live] .rep__cards > div {
+  --repair-from: calc(var(--i, 0) * 0.05 / (1 + (var(--n, 3) - 1) * 0.05));
+  --repair-to: calc((1 + var(--i, 0) * 0.05) / (1 + (var(--n, 3) - 1) * 0.05));
+  animation-name: str-repair-card;
+  animation-timeline: --repair-t1;
+  animation-timing-function: var(--ease-6a9d03);
+  animation-fill-mode: both;
+}
+@keyframes str-repair-card {
+  0% { translate: var(--repair-x, 0px) var(--repair-y, 24px); rotate: var(--repair-rot, -6deg); }
+  100% { translate: 0px 0px; rotate: 0deg; }
+}
+@media (min-width: 900px) {
+  [data-8b-live] .rep__cards > div {
+    animation-range: cover calc(8vh + (44% - 10vh) * var(--repair-from)) cover calc(8vh + (44% - 10vh) * var(--repair-to));
+  }
+}
+@media (max-width: 899.98px) {
+  [data-8b-live] .rep__cards > div {
+    animation-range: cover calc(10vh + 52vh * var(--repair-from)) cover calc(10vh + 52vh * var(--repair-to));
+  }
+}
+
+/* scene:contact Scattered Wordmark Letter Assembly */
+[data-8b-live] .contact__mark {
+  view-timeline: --contact-mark block;
+  view-timeline-inset: 0;
+}
+[data-8b-live] .cm__letter {
+  display: inline-block;
+  animation-name: str-contact-letter;
+  animation-timeline: --contact-mark;
+  animation-range: cover 2vh cover 58vh;
+  animation-timing-function: cubic-bezier(0.3333, 1, 0.6667, 1);
+  animation-fill-mode: both;
+}
+@keyframes str-contact-letter {
+  0% {
+    translate: calc((var(--i, 0) - (var(--n, 9) - 1) / 2) * 3.2vw) calc((mod(var(--i, 0) * 37, 7) - 3) * 2.2vh);
+    rotate: calc((mod(var(--i, 0) * 5, 7) - 3) * 3.8deg);
+  }
+  100% { translate: 0px 0px; rotate: 0deg; }
+}
     `}</style>
+  );
+}
+
+function DropTileFrame({ src, alt }: { src: string; alt: string }) {
+  const [settled, setSettled] = useState(false);
+  const [isDesk, setIsDesk] = useState(true);
+
+  useEffect(() => {
+    setIsDesk(window.matchMedia("(min-width: 900px)").matches);
+    const mq = window.matchMedia("(min-width: 900px)");
+    const onChange = () => setIsDesk(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const reduced =
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cols = isDesk ? 4 : 3;
+  const rows = 3;
+  const spread = isDesk ? 1 : 0.55;
+  const count = cols * rows;
+  const middle = (count - 1) / 2;
+  const nearest = count % 2 ? 0 : 0.5;
+  const furthest = middle;
+
+  return (
+    <div
+      className="drop__photo aspect-4/3"
+      data-tiled={reduced ? undefined : ""}
+      data-set={reduced || settled ? "" : undefined}
+    >
+      <img src={withBase(src)} alt={alt} className="h-full w-full object-cover" />
+      {!reduced && (
+        <div className="drop__tiles" aria-hidden="true">
+          {Array.from({ length: count }).map((_, i) => {
+            const r = Math.floor(i / cols);
+            const c = i % cols;
+            const delay = ((Math.abs(i - middle) - nearest) / (furthest - nearest)) * 0.025 * (count - 1);
+            const dx = (((c * 7 + r * 3) % 5 - 2) * 55 + (c - (cols - 1) / 2) * 45) * spread;
+            const dy = (((c * 3 + r * 5) % 5 - 2) * 50 + (r - 1) * 60) * spread;
+            const turn = ((c + r * 2) % 5 - 2) * 5;
+            return (
+              <div
+                key={`${cols}-${i}`}
+                className="drop__tile"
+                onAnimationEnd={i === count - 1 ? () => setSettled(true) : undefined}
+                style={{
+                  left: `${(c * 100) / cols}%`,
+                  top: `${(r * 100) / rows}%`,
+                  width: `${100 / cols}%`,
+                  height: `${100 / rows}%`,
+                  borderTopLeftRadius: r === 0 && c === 0 ? "24px" : undefined,
+                  borderTopRightRadius: r === 0 && c === cols - 1 ? "24px" : undefined,
+                  borderBottomLeftRadius: r === rows - 1 && c === 0 ? "24px" : undefined,
+                  borderBottomRightRadius: r === rows - 1 && c === cols - 1 ? "24px" : undefined,
+                  // @ts-expect-error CSS custom properties
+                  "--drop-x": `${dx}%`,
+                  "--drop-y": `${dy}%`,
+                  "--drop-turn": `${turn}deg`,
+                  "--drop-delay": `${delay}s`,
+                }}
+              >
+                <img
+                  src={withBase(src)}
+                  alt=""
+                  style={{
+                    width: `${cols * 100}%`,
+                    height: `${rows * 100}%`,
+                    left: `${-c * 100}%`,
+                    top: `${-r * 100}%`,
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WordmarkLetters({ words }: { words: string[] }) {
+  const letters: { ch: string; idx: number; total: number }[] = [];
+  const total = words.reduce((acc, w) => acc + w.length, 0);
+  let cursor = 0;
+  return (
+    <span className="contact__mark block" aria-label={words.join(" ")}>
+      {words.map((w, wIdx) => (
+        <span key={wIdx} className="cm__word inline-block mr-[0.28em] last:mr-0">
+          {[...w].map((ch) => {
+            const i = cursor++;
+            void letters;
+            return (
+              <span
+                key={i}
+                className="cm__letter"
+                aria-hidden="true"
+                style={{
+                  // @ts-expect-error CSS custom properties
+                  "--i": i,
+                  "--n": total,
+                }}
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -319,6 +618,8 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<"all" | "buyer" | "seller">("all");
   const [apiHealth, setApiHealth] = useState<string>("Not checked");
+  const [navHidden, setNavHidden] = useState(false);
+  const lastScrollY = useRef(0);
 
   const syncAll = () => {
     setDeals(getSharedDeals());
@@ -333,6 +634,72 @@ export default function AdminPage() {
     syncAll();
     return subscribeSync(() => syncAll());
   }, []);
+
+  // Activate original STRADE scroll-driven motion gate + intersection reveals + header auto-hide
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const supportsScroll = typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
+    if (!reduced && supportsScroll) {
+      document.documentElement.setAttribute("data-8b-live", "");
+    }
+
+    // Index slab lines & item groups
+    document.querySelectorAll<HTMLElement>('[data-8b-motion~="slab"]').forEach((el) => {
+      el.querySelectorAll<HTMLElement>(".ln").forEach((ln, idx) => ln.style.setProperty("--i", String(idx)));
+    });
+    document.querySelectorAll<HTMLElement>("[data-8b-items]").forEach((group) => {
+      const children = Array.from(group.children) as HTMLElement[];
+      children.forEach((child, idx) => {
+        child.style.setProperty("--i", String(idx));
+        child.style.setProperty("--n", String(children.length));
+        if (group.classList.contains("rep__cards")) {
+          const rot = (idx % 2 === 0 ? -1 : 1) * (4 + (idx % 3) * 2);
+          const ox = idx % 3 === 0 ? 40 : idx % 3 === 2 ? -40 : 0;
+          child.style.setProperty("--repair-x", `${ox}px`);
+          child.style.setProperty("--repair-y", `${18 + (idx % 2) * 14}px`);
+          child.style.setProperty("--repair-rot", `${rot}deg`);
+        }
+      });
+    });
+
+    // Observe [data-8b-motion] reveals + immediate viewport pass
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-8b-motion]"));
+    const revealVisible = () => {
+      targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.94) {
+          el.classList.add("is-in");
+        }
+      });
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05 },
+    );
+    targets.forEach((el) => observer.observe(el));
+    revealVisible();
+
+    // Auto-hide top nav on downward scroll
+    const onScroll = () => {
+      const y = window.scrollY;
+      setNavHidden(y > 90 && y > lastScrollY.current + 6);
+      lastScrollY.current = y;
+      revealVisible();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [adminUser, tab, listings.length]);
 
   useEffect(() => {
     if (!selectedDealId && deals.length > 0) {
@@ -634,18 +1001,21 @@ export default function AdminPage() {
               transition={{ duration: 0.55 }}
               className="lg:col-span-7"
             >
-              <span className="str-badge">Platform Administration · Spec Console</span>
-              <h1 className="str-display mt-5 text-[clamp(42px,6.4vw,88px)]">
-                ADMIN CONTROL
-                <br />
-                CENTER.
+              <span className="str-badge" data-8b-motion="pop">Platform Administration · Spec Console</span>
+              <h1 className="str-display mt-5 text-[clamp(42px,6.4vw,88px)]" data-8b-motion="slab">
+                <span className="ln">ADMIN CONTROL</span>
+                <span className="ln">CENTER.</span>
               </h1>
               <p className="mt-5 max-w-xl text-base text-(--s-sec)">
                 Inspect live relational database tables, Stripe Connect escrow ledger records, real-time buyer ↔ seller deal negotiations, and arbitration evidence.
               </p>
 
-              {/* STRADE Spec Grid */}
-              <dl className="str-spec-grid mt-10 grid-cols-1 sm:grid-cols-2">
+              {/* STRADE Drop Tile Assembly + Spec Grid */}
+              <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
+                <div className="lg:col-span-5">
+                  <DropTileFrame src="/images/listings/compliance-audit.jpg" alt="Escrow Pigeon Compliance Spec" />
+                </div>
+                <dl className="str-spec-grid grid-cols-1 sm:grid-cols-2 lg:col-span-7">
                 <div className="str-spec-cell sm:col-span-2">
                   <dt className="str-label">Access Model</dt>
                   <dd className="str-display mt-2 text-[clamp(28px,3.2vw,44px)]">PASSKEY GATE</dd>
@@ -667,6 +1037,7 @@ export default function AdminPage() {
                   <dd className="mt-1.5 text-lg font-semibold">Direct Release / Refund</dd>
                 </div>
               </dl>
+              </div>
             </motion.div>
 
             {/* Right Passkey Card */}
@@ -746,17 +1117,19 @@ export default function AdminPage() {
     <div className="str-root flex flex-col">
       <StradeStyles />
 
-      {/* STRADE Sticky Top Nav */}
+      {/* STRADE Sticky Top Nav (auto-hides on scroll down) */}
       <header
+        id="top-nav"
+        data-hidden={navHidden ? "true" : undefined}
         className="sticky top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-3.5"
         style={{ paddingInline: "var(--s-gutter)", background: "var(--s-bg)", borderBottom: "1px dashed var(--s-rule)" }}
       >
         <div className="flex items-center gap-3 justify-self-start">
           <span className="str-wordmark text-[26px]">PIGEON</span>
-          <span className="str-badge">Admin Ops</span>
+          <span className="str-badge" data-8b-motion="pop">Admin Ops</span>
         </div>
 
-        <nav aria-label="Admin Tabs" className="hidden items-center gap-6 md:flex">
+        <nav aria-label="Admin Tabs" className="hidden items-center gap-5 md:flex">
           {(
             [
               { id: "overview", label: "Overview" },
@@ -770,7 +1143,7 @@ export default function AdminPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`str-link-underline text-[15px] font-medium ${
+              className={`str-link-underline whitespace-nowrap text-[14px] font-medium ${
                 tab === item.id ? "font-semibold underline underline-offset-4" : "text-(--s-sec)"
               }`}
             >
@@ -801,11 +1174,10 @@ export default function AdminPage() {
         {/* Header Row */}
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
-            <span className="str-badge">Platform Admin · Real-Time Sync Active</span>
-            <h1 className="str-display mt-4 text-[clamp(38px,5.6vw,78px)]">
-              ADMIN DATABASE &amp;
-              <br />
-              DEAL OPS.
+            <span className="str-badge" data-8b-motion="pop">Platform Admin · Real-Time Sync Active</span>
+            <h1 className="str-display mt-4 text-[clamp(38px,5.6vw,78px)]" data-8b-motion="slab">
+              <span className="ln">ADMIN DATABASE &amp;</span>
+              <span className="ln">DEAL OPS.</span>
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
@@ -821,44 +1193,47 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* STRADE Dark Telemetry Panel (#121411 rounded 24px with dashed currency lanes) */}
-        <section className="str-panel-dark mt-10 p-6 sm:p-10">
+        {/* STRADE Dark Telemetry Panel (#121411 rounded 24px with dashed currency lanes + open/club scroll motion) */}
+        <section id="club" className="str-panel-dark club__panel mt-10 p-6 sm:p-10" data-8b-motion="open">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-5">
-              <span className="str-badge">Live Custody Telemetry</span>
-              <h2 className="str-display mt-4 text-[clamp(32px,4vw,52px)] text-white">
-                ESCROW BOOK &amp;
-                <br />
-                MULTI-CURRENCY.
+              <span className="str-badge" data-8b-motion="pop">Live Custody Telemetry</span>
+              <h2 className="str-display mt-4 text-[clamp(32px,4vw,52px)] text-white" data-8b-motion="slab">
+                <span className="ln">ESCROW BOOK &amp;</span>
+                <span className="ln">MULTI-CURRENCY.</span>
               </h2>
               <p className="mt-3 max-w-md text-sm text-(--s-cap)">
                 Unified ledger synchronized across Seller Studio, Client Flight Dashboard, and Stripe Connect custody holds.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-6 lg:col-span-7 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-6 lg:col-span-7 sm:grid-cols-4" data-8b-items>
               <div>
                 <p className="str-label text-(--s-cap)!">Gross Volume</p>
-                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl">
+                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
                   {formatMoney(metrics.grossUsd, "USD", 0)}
                 </p>
                 <p className="mt-1 text-xs text-(--s-cap)">{deals.length} tracked deals</p>
               </div>
               <div>
                 <p className="str-label text-(--s-cap)!">Held In Stripe</p>
-                <p className="str-display mt-2 text-3xl text-white sm:text-4xl">
+                <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
                   {formatMoney(metrics.activeHeldUsd, "USD", 0)}
                 </p>
                 <p className="mt-1 text-xs text-(--s-cap)">2.5% fee: {formatMoney(metrics.feeUsd, "USD", 2)}</p>
               </div>
               <div>
                 <p className="str-label text-(--s-cap)!">Open Disputes</p>
-                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl">{metrics.disputeCount}</p>
+                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
+                  {metrics.disputeCount}
+                </p>
                 <p className="mt-1 text-xs text-(--s-cap)">Arbitration desk</p>
               </div>
               <div>
                 <p className="str-label text-(--s-cap)!">Accounts</p>
-                <p className="str-display mt-2 text-3xl text-white sm:text-4xl">{users.length}</p>
+                <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
+                  {users.length}
+                </p>
                 <p className="mt-1 text-xs text-(--s-cap)">
                   {metrics.buyersCount}B · {metrics.sellersCount}S · {events.length} logs
                 </p>
@@ -866,16 +1241,23 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Dashed Currency Lanes (STRADE club__lanes aesthetic) */}
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4">
-            {currencyTotals.map((c) => (
-              <div key={c.code} className="str-dashed-row-dark py-4 sm:pr-6">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="str-display text-3xl text-(--s-lime)">{c.code}</span>
-                  <span className="str-label text-(--s-cap)!">{c.count} DEALS</span>
+          {/* Dashed Currency Lanes (STRADE club__lanes scroll-glide) */}
+          <div className="club__lanes mt-8 grid sm:grid-cols-2 lg:grid-cols-4" data-8b-items>
+            {currencyTotals.map((c, idx) => (
+              <div
+                key={c.code}
+                className="str-dashed-row-dark py-4 sm:pr-6"
+                // @ts-expect-error CSS custom properties
+                style={{ "--club-lane": `${120 + idx * 60}px` }}
+              >
+                <div className="club__run">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="str-display text-3xl text-(--s-lime)">{c.code}</span>
+                    <span className="str-label text-(--s-cap)!">{c.count} DEALS</span>
+                  </div>
+                  <p className="str-display mt-2 text-2xl text-white">{formatMoney(c.total, c.code, c.decimals)}</p>
+                  <p className="mt-1 text-xs text-(--s-cap)">Custody hold: {formatMoney(c.held, c.code, c.decimals)}</p>
                 </div>
-                <p className="str-display mt-2 text-2xl text-white">{formatMoney(c.total, c.code, c.decimals)}</p>
-                <p className="mt-1 text-xs text-(--s-cap)">Custody hold: {formatMoney(c.held, c.code, c.decimals)}</p>
               </div>
             ))}
           </div>
@@ -1610,23 +1992,26 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Lookbook-Style Marketplace Catalog Grid */}
-            <div>
+            {/* Lookbook-Style Marketplace Catalog Grid with STRADE scattered repair spread */}
+            <div id="repair">
               <div className="flex items-baseline justify-between pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
                 <div>
-                  <h2 className="str-display text-2xl sm:text-3xl">MARKETPLACE CATALOG MODERATION</h2>
+                  <h2 className="str-display text-2xl sm:text-3xl" data-8b-motion="slab">
+                    <span className="ln">MARKETPLACE CATALOG</span>
+                    <span className="ln">MODERATION</span>
+                  </h2>
                   <p className="mt-1 text-xs text-(--s-sec)">Synchronized services visible across Seller Studio and Buyer Marketplace</p>
                 </div>
-                <span className="str-badge">
+                <span className="str-badge" data-8b-motion="pop">
                   <Store className="h-3.5 w-3.5" /> {listings.length} Active Listings
                 </span>
               </div>
 
-              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="rep__cards mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-8b-items>
                 {listings.map((item) => (
                   <div key={item.id} className="str-surface flex flex-col justify-between p-3.5">
                     <div>
-                      <div className="overflow-hidden rounded-[12px]" style={{ background: "var(--s-backing)" }}>
+                      <div className="overflow-hidden rounded-[12px]" data-8b-motion="open" style={{ background: "var(--s-backing)" }}>
                         <img
                           src={item.image.startsWith("data:") ? item.image : withBase(item.image)}
                           alt={item.title}
@@ -1663,15 +2048,18 @@ export default function AdminPage() {
         )}
       </main>
 
-      {/* STRADE Dark Wordmark Footer */}
+      {/* STRADE Dark Wordmark Footer with scene:contact Letter Assembly */}
       <footer
+        id="contact"
         className="str-panel-dark mt-12 p-6 sm:p-10"
         style={{ marginInline: "var(--s-gutter)", marginBottom: "24px" }}
       >
         <div className="grid gap-8 sm:grid-cols-2 lg:items-end">
           <div>
             <p className="str-label text-(--s-cap)!">Escrow Pigeon Operations</p>
-            <p className="str-wordmark mt-3 text-[clamp(44px,7.2vw,112px)] text-(--s-lime)">PIGEON // OPS</p>
+            <p className="str-wordmark mt-3 text-[clamp(44px,7.2vw,112px)] text-(--s-lime)">
+              <WordmarkLetters words={["PIGEON", "OPS"]} />
+            </p>
           </div>
           <div className="flex flex-wrap gap-3 sm:justify-end">
             <a href={withBase("/escrow")} className="str-btn-2 border-(--s-cap)! text-white! no-underline">
