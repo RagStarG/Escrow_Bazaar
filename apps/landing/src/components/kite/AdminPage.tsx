@@ -609,6 +609,19 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<AdminTab>("overview");
+  const selectTab = (next: AdminTab) => {
+    setTab(next);
+    setNavHidden(false);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const TAB_HERO: Record<AdminTab, { kicker: string; l1: string; l2: string }> = {
+    overview: { kicker: "Platform Admin · Real-Time Sync Active", l1: "ADMIN DATABASE &", l2: "DEAL OPS." },
+    transactions: { kicker: "Stripe Connect · 2.5% Fee Ledger", l1: "TRANSACTIONS &", l2: "PAYOUT LEDGER." },
+    deals: { kicker: "Escrow Custody · Mediation Desk", l1: "BUYER ↔ SELLER", l2: "DEAL ROOM." },
+    database: { kicker: "PostgreSQL Mirror · 6 Live Models", l1: "LIVE DATABASE", l2: "EXPLORER." },
+    users: { kicker: "Stripe Identity · Catalog Control", l1: "USERS, KYC &", l2: "CATALOG." },
+  };
   const [deals, setDeals] = useState<SharedEscrowDeal[]>([]);
   const [listings, setListings] = useState<ServiceListing[]>([]);
   const [users, setUsers] = useState<PlatformUserRecord[]>([]);
@@ -1161,7 +1174,7 @@ export default function AdminPage() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => selectTab(item.id)}
               className={`str-link-underline whitespace-nowrap text-[14px] font-medium ${
                 tab === item.id ? "font-semibold underline underline-offset-4" : "text-(--s-sec)"
               }`}
@@ -1190,13 +1203,13 @@ export default function AdminPage() {
       </header>
 
       <main className="flex-1 py-10 lg:py-14" style={{ paddingInline: "var(--s-gutter)" }}>
-        {/* Header Row */}
+        {/* Header Row (adapts per active tab) */}
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8">
-            <span className="str-badge" data-8b-motion="pop">Platform Admin · Real-Time Sync Active</span>
-            <h1 className="str-display mt-4 text-[clamp(38px,5.6vw,78px)]" data-8b-motion="slab">
-              <span className="ln">ADMIN DATABASE &amp;</span>
-              <span className="ln">DEAL OPS.</span>
+          <div className="min-w-0 lg:col-span-8">
+            <span className="str-badge" data-8b-motion="pop">{TAB_HERO[tab].kicker}</span>
+            <h1 key={tab} className="str-display mt-4 text-[clamp(38px,5.6vw,78px)]" data-8b-motion="slab">
+              <span className="ln">{TAB_HERO[tab].l1}</span>
+              <span className="ln">{TAB_HERO[tab].l2}</span>
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
@@ -1212,77 +1225,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* STRADE Dark Telemetry Panel (#121411 rounded 24px with dashed currency lanes + open/club scroll motion) */}
-        <section id="club" className="str-panel-dark club__panel mt-10 p-6 sm:p-10" data-8b-motion="open">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <span className="str-badge" data-8b-motion="pop">Live Custody Telemetry</span>
-              <h2 className="str-display mt-4 text-[clamp(32px,4vw,52px)] text-white" data-8b-motion="slab">
-                <span className="ln">ESCROW BOOK &amp;</span>
-                <span className="ln">MULTI-CURRENCY.</span>
-              </h2>
-              <p className="mt-3 max-w-md text-sm text-(--s-cap)">
-                Unified ledger synchronized across Seller Studio, Client Flight Dashboard, and Stripe Connect custody holds.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-6 lg:col-span-7 sm:grid-cols-4" data-8b-items>
-              <div>
-                <p className="str-label text-(--s-cap)!">Gross Volume</p>
-                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
-                  {formatMoney(metrics.grossUsd, "USD", 0)}
-                </p>
-                <p className="mt-1 text-xs text-(--s-cap)">{deals.length} tracked deals</p>
-              </div>
-              <div>
-                <p className="str-label text-(--s-cap)!">Held In Stripe</p>
-                <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
-                  {formatMoney(metrics.activeHeldUsd, "USD", 0)}
-                </p>
-                <p className="mt-1 text-xs text-(--s-cap)">2.5% fee: {formatMoney(metrics.feeUsd, "USD", 2)}</p>
-              </div>
-              <div>
-                <p className="str-label text-(--s-cap)!">Open Disputes</p>
-                <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
-                  {metrics.disputeCount}
-                </p>
-                <p className="mt-1 text-xs text-(--s-cap)">Arbitration desk</p>
-              </div>
-              <div>
-                <p className="str-label text-(--s-cap)!">Accounts</p>
-                <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
-                  {users.length}
-                </p>
-                <p className="mt-1 text-xs text-(--s-cap)">
-                  {metrics.buyersCount}B · {metrics.sellersCount}S · {events.length} logs
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Dashed Currency Lanes (STRADE club__lanes scroll-glide) */}
-          <div className="club__lanes mt-8 grid sm:grid-cols-2 lg:grid-cols-4" data-8b-items>
-            {currencyTotals.map((c, idx) => (
-              <div
-                key={c.code}
-                className="str-dashed-row-dark py-4 sm:pr-6"
-                // @ts-expect-error CSS custom properties
-                style={{ "--club-lane": `${120 + idx * 60}px` }}
-              >
-                <div className="club__run">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="str-display text-3xl text-(--s-lime)">{c.code}</span>
-                    <span className="str-label text-(--s-cap)!">{c.count} DEALS</span>
-                  </div>
-                  <p className="str-display mt-2 text-2xl text-white">{formatMoney(c.total, c.code, c.decimals)}</p>
-                  <p className="mt-1 text-xs text-(--s-cap)">Custody hold: {formatMoney(c.held, c.code, c.decimals)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* TAB 1: LIVE OVERVIEW */}
+        {/* TAB 1: LIVE OVERVIEW (includes dark Escrow Book telemetry panel) */}
         <AnimatePresence mode="wait">
           {tab === "overview" && (
             <motion.div
@@ -1291,8 +1234,79 @@ export default function AdminPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start"
+              className="mt-8 space-y-10"
             >
+              {/* STRADE Dark Telemetry Panel (#121411 rounded 24px with dashed currency lanes + open/club scroll motion) */}
+              <section id="club" className="str-panel-dark club__panel p-6 sm:p-10" data-8b-motion="open">
+                <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+                  <div className="lg:col-span-5">
+                    <span className="str-badge" data-8b-motion="pop">Live Custody Telemetry</span>
+                    <h2 className="str-display mt-4 text-[clamp(32px,4vw,52px)] text-white" data-8b-motion="slab">
+                      <span className="ln">ESCROW BOOK &amp;</span>
+                      <span className="ln">MULTI-CURRENCY.</span>
+                    </h2>
+                    <p className="mt-3 max-w-md text-sm text-(--s-cap)">
+                      Unified ledger synchronized across Seller Studio, Client Flight Dashboard, and Stripe Connect custody holds.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-6 lg:col-span-7 sm:grid-cols-4" data-8b-items>
+                    <div>
+                      <p className="str-label text-(--s-cap)!">Gross Volume</p>
+                      <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
+                        {formatMoney(metrics.grossUsd, "USD", 0)}
+                      </p>
+                      <p className="mt-1 text-xs text-(--s-cap)">{deals.length} tracked deals</p>
+                    </div>
+                    <div>
+                      <p className="str-label text-(--s-cap)!">Held In Stripe</p>
+                      <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
+                        {formatMoney(metrics.activeHeldUsd, "USD", 0)}
+                      </p>
+                      <p className="mt-1 text-xs text-(--s-cap)">2.5% fee: {formatMoney(metrics.feeUsd, "USD", 2)}</p>
+                    </div>
+                    <div>
+                      <p className="str-label text-(--s-cap)!">Open Disputes</p>
+                      <p className="str-display mt-2 text-3xl text-(--s-lime) sm:text-4xl" data-8b-motion="pop">
+                        {metrics.disputeCount}
+                      </p>
+                      <p className="mt-1 text-xs text-(--s-cap)">Arbitration desk</p>
+                    </div>
+                    <div>
+                      <p className="str-label text-(--s-cap)!">Accounts</p>
+                      <p className="str-display mt-2 text-3xl text-white sm:text-4xl" data-8b-motion="pop">
+                        {users.length}
+                      </p>
+                      <p className="mt-1 text-xs text-(--s-cap)">
+                        {metrics.buyersCount}B · {metrics.sellersCount}S · {events.length} logs
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dashed Currency Lanes (STRADE club__lanes scroll-glide) */}
+                <div className="club__lanes mt-8 grid sm:grid-cols-2 lg:grid-cols-4" data-8b-items>
+                  {currencyTotals.map((c, idx) => (
+                    <div
+                      key={c.code}
+                      className="str-dashed-row-dark py-4 sm:pr-6"
+                      // @ts-expect-error CSS custom properties
+                      style={{ "--club-lane": `${120 + idx * 60}px` }}
+                    >
+                      <div className="club__run">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="str-display text-3xl text-(--s-lime)">{c.code}</span>
+                          <span className="str-label text-(--s-cap)!">{c.count} DEALS</span>
+                        </div>
+                        <p className="str-display mt-2 text-2xl text-white">{formatMoney(c.total, c.code, c.decimals)}</p>
+                        <p className="mt-1 text-xs text-(--s-cap)">Custody hold: {formatMoney(c.held, c.code, c.decimals)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
               {/* Wear-Test Styled Activity Log */}
               <div className="min-w-0 lg:col-span-7">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
@@ -1395,7 +1409,7 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => {
                             setSelectedDealId(deal.id);
-                            setTab("deals");
+                            selectTab("deals");
                           }}
                           className="str-btn-2"
                         >
@@ -1430,6 +1444,7 @@ export default function AdminPage() {
                 {deals.filter((d) => d.status === "disputed" || d.status === "delivered").length === 0 && (
                   <div className="str-surface p-5 text-sm font-medium">Zero open disputes or pending reviews.</div>
                 )}
+              </div>
               </div>
             </motion.div>
           )}
@@ -1542,7 +1557,7 @@ export default function AdminPage() {
                               type="button"
                               onClick={() => {
                                 setSelectedDealId(row.dealId);
-                                setTab("deals");
+                                selectTab("deals");
                               }}
                               className="str-btn-2 min-h-[32px]! px-3! text-[11px]!"
                             >
