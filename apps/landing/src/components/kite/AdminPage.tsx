@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
   AlertTriangle,
@@ -269,7 +269,25 @@ function StradeStyles() {
   transition: background-size 0.4s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .str-link-underline:hover { background-size: 100% 1px; }
-.str-dashed-row { border-bottom: 1px dashed var(--s-rule); }
+.str-dashed-row {
+  border-bottom: 1px dashed var(--s-rule);
+  transition: background-color 0.25s ease;
+}
+.str-dashed-row:hover {
+  background-color: rgba(198, 239, 78, 0.16);
+}
+.str-pulse-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--s-ink);
+  animation: str-live-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes str-live-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
 .str-dashed-row-dark { border-top: 1px dashed var(--s-rule-dark); }
 .str-dashed-row-dark:last-child { border-bottom: 1px dashed var(--s-rule-dark); }
 
@@ -1114,7 +1132,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="str-root flex flex-col">
+    <div className="str-root flex flex-col overflow-x-clip">
       <StradeStyles />
 
       {/* STRADE Sticky Top Nav (auto-hides on scroll down) */}
@@ -1286,133 +1304,167 @@ export default function AdminPage() {
         </div>
 
         {/* TAB 1: LIVE OVERVIEW */}
-        {tab === "overview" && (
-          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
-            {/* Wear-Test Styled Activity Log */}
-            <div className="lg:col-span-7">
-              <div className="flex items-baseline justify-between pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
-                <div>
-                  <h2 className="str-display text-2xl sm:text-3xl">LIVE BUYER ↔ SELLER LOG</h2>
-                  <p className="mt-1 text-xs text-(--s-sec)">Every account action, booking, delivery, release &amp; dispute synced live</p>
-                </div>
-                <span className="str-badge">{events.length} Events</span>
-              </div>
-
-              <div className="max-h-[520px] overflow-y-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="str-label text-(--s-sec)" style={{ borderBottom: "1px solid var(--s-ink)" }}>
-                      <th className="py-3 pr-3">Actor &amp; Action</th>
-                      <th className="py-3 pr-3">Summary</th>
-                      <th className="py-3 text-right">Amount / Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {events.map((ev) => {
-                      const pill = ROLE_PILL[ev.actorRole] ?? ROLE_PILL.system;
-                      return (
-                        <tr key={ev.id} className="str-dashed-row">
-                          <td className="py-3.5 pr-3 align-top">
-                            <span
-                              className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase"
-                              style={{ background: pill.bg, color: pill.ink }}
-                            >
-                              {ev.actorRole} · {ev.actorName}
-                            </span>
-                            <div className="mt-1 text-[11px] font-semibold text-(--s-sec)">
-                              {ev.action} · #{ev.targetId}
-                            </div>
-                          </td>
-                          <td className="py-3.5 pr-3 align-top text-sm">{ev.summary}</td>
-                          <td className="py-3.5 text-right align-top whitespace-nowrap">
-                            {ev.amountLabel && <div className="font-semibold">{ev.amountLabel}</div>}
-                            <div className="text-xs text-(--s-sec)">{ev.timestamp}</div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Priority Arbitration Desk */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="flex items-baseline justify-between pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
-                <h2 className="str-display text-2xl sm:text-3xl">ARBITRATION DESK</h2>
-                <span className="str-label">Disputes &amp; Reviews</span>
-              </div>
-
-              {deals
-                .filter((d) => d.status === "disputed" || d.status === "delivered")
-                .map((deal) => (
-                  <div key={deal.id} className="str-surface p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="str-label">{deal.id}</span>
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase"
-                        style={{ background: STATUS_BADGE[deal.status].bg, color: STATUS_BADGE[deal.status].ink }}
-                      >
-                        {STATUS_BADGE[deal.status].label}
-                      </span>
-                    </div>
-                    <h3 className="str-display mt-2.5 text-xl">{deal.title}</h3>
-                    <p className="mt-1 text-xs text-(--s-sec)">
-                      {deal.buyer} ↔ {deal.seller} ·{" "}
-                      <span className="font-semibold text-(--s-ink)">{formatMoney(deal.amount, deal.currency)}</span>
-                    </p>
-                    {deal.evidence && (
-                      <p className="mt-3 rounded-[10px] bg-(--s-backing) px-3 py-2 text-xs font-medium">
-                        Evidence: {deal.evidence}
-                      </p>
-                    )}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDealId(deal.id);
-                          setTab("deals");
-                        }}
-                        className="str-btn-2"
-                      >
-                        Inspect Deal Thread
-                      </button>
-                      {deal.status === "disputed" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              adminResolveDeal(deal, "released", "Admin adjudicated dispute in favor of Seller · Payout released")
-                            }
-                            className="str-btn"
-                          >
-                            Release Seller
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              adminResolveDeal(deal, "refunded", "Admin adjudicated dispute · Refunded milestone to Buyer")
-                            }
-                            className="str-btn-2"
-                          >
-                            Refund Buyer
-                          </button>
-                        </>
-                      )}
-                    </div>
+        <AnimatePresence mode="wait">
+          {tab === "overview" && (
+            <motion.div
+              key="tab-overview"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start"
+            >
+              {/* Wear-Test Styled Activity Log */}
+              <div className="min-w-0 lg:col-span-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
+                  <div className="min-w-0">
+                    <h2 className="str-display text-2xl sm:text-3xl" data-8b-motion="slab">
+                      <span className="ln">LIVE BUYER ↔ SELLER LOG</span>
+                    </h2>
+                    <p className="mt-1 text-xs text-(--s-sec)">Every account action, booking, delivery, release &amp; dispute synced live</p>
                   </div>
-                ))}
+                  <span className="str-badge shrink-0" data-8b-motion="pop">
+                    <span className="str-pulse-dot" aria-hidden="true" /> {events.length} Events
+                  </span>
+                </div>
 
-              {deals.filter((d) => d.status === "disputed" || d.status === "delivered").length === 0 && (
-                <div className="str-surface p-5 text-sm font-medium">Zero open disputes or pending reviews.</div>
-              )}
-            </div>
-          </div>
-        )}
+                <div className="max-h-[540px] overflow-x-auto overflow-y-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="str-label text-(--s-sec)" style={{ borderBottom: "1px solid var(--s-ink)" }}>
+                        <th className="py-3 pr-3">Actor &amp; Action</th>
+                        <th className="py-3 pr-3">Summary</th>
+                        <th className="py-3 text-right">Amount / Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {events.map((ev, idx) => {
+                        const pill = ROLE_PILL[ev.actorRole] ?? ROLE_PILL.system;
+                        return (
+                          <motion.tr
+                            key={ev.id}
+                            initial={{ opacity: 0, x: -16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.38, delay: Math.min(idx * 0.045, 0.35), ease: [0.22, 1, 0.36, 1] }}
+                            className="str-dashed-row"
+                          >
+                            <td className="py-3.5 pr-3 align-top">
+                              <span
+                                className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase"
+                                style={{ background: pill.bg, color: pill.ink }}
+                              >
+                                {ev.actorRole} · {ev.actorName}
+                              </span>
+                              <div className="mt-1 break-all text-[11px] font-semibold text-(--s-sec)">
+                                {ev.action} · #{ev.targetId}
+                              </div>
+                            </td>
+                            <td className="py-3.5 pr-3 align-top text-sm">{ev.summary}</td>
+                            <td className="py-3.5 text-right align-top whitespace-nowrap">
+                              {ev.amountLabel && <div className="font-semibold">{ev.amountLabel}</div>}
+                              <div className="text-xs text-(--s-sec)">{ev.timestamp}</div>
+                            </td>
+                          </motion.tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Priority Arbitration Desk */}
+              <div className="min-w-0 space-y-4 lg:col-span-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3" style={{ borderBottom: "1px solid var(--s-ink)" }}>
+                  <h2 className="str-display text-2xl sm:text-3xl" data-8b-motion="slab">
+                    <span className="ln">ARBITRATION DESK</span>
+                  </h2>
+                  <span className="str-label shrink-0">Disputes &amp; Reviews</span>
+                </div>
+
+                {deals
+                  .filter((d) => d.status === "disputed" || d.status === "delivered")
+                  .map((deal, idx) => (
+                    <motion.div
+                      key={deal.id}
+                      initial={{ opacity: 0, y: 22, rotate: idx % 2 === 0 ? -2.2 : 2.2, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+                      whileHover={{ y: -3 }}
+                      transition={{ duration: 0.45, delay: 0.08 + idx * 0.09, ease: [0.22, 1, 0.36, 1] }}
+                      className="str-surface p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="str-label">{deal.id}</span>
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase"
+                          style={{ background: STATUS_BADGE[deal.status].bg, color: STATUS_BADGE[deal.status].ink }}
+                        >
+                          {STATUS_BADGE[deal.status].label}
+                        </span>
+                      </div>
+                      <h3 className="str-display mt-2.5 text-xl">{deal.title}</h3>
+                      <p className="mt-1 text-xs text-(--s-sec)">
+                        {deal.buyer} ↔ {deal.seller} ·{" "}
+                        <span className="font-semibold text-(--s-ink)">{formatMoney(deal.amount, deal.currency)}</span>
+                      </p>
+                      {deal.evidence && (
+                        <p className="mt-3 rounded-[10px] bg-(--s-backing) px-3 py-2 text-xs font-medium">
+                          Evidence: {deal.evidence}
+                        </p>
+                      )}
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDealId(deal.id);
+                            setTab("deals");
+                          }}
+                          className="str-btn-2"
+                        >
+                          Inspect Deal Thread
+                        </button>
+                        {deal.status === "disputed" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                adminResolveDeal(deal, "released", "Admin adjudicated dispute in favor of Seller · Payout released")
+                              }
+                              className="str-btn"
+                            >
+                              Release Seller
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                adminResolveDeal(deal, "refunded", "Admin adjudicated dispute · Refunded milestone to Buyer")
+                              }
+                              className="str-btn-2"
+                            >
+                              Refund Buyer
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  ))}
+
+                {deals.filter((d) => d.status === "disputed" || d.status === "delivered").length === 0 && (
+                  <div className="str-surface p-5 text-sm font-medium">Zero open disputes or pending reviews.</div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* TAB 2: TRANSACTIONS & FINANCIAL LEDGER */}
         {tab === "transactions" && (
-          <div className="mt-8 space-y-6">
+          <motion.div
+            key="tab-transactions"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-8 space-y-6"
+          >
             <div className="str-surface flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-(--s-sec)" />
@@ -1470,10 +1522,16 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLedger.map((row) => {
+                  {filteredLedger.map((row, idx) => {
                     const deal = deals.find((d) => d.id === row.dealId);
                     return (
-                      <tr key={row.txId} className="str-dashed-row">
+                      <motion.tr
+                        key={row.txId}
+                        initial={{ opacity: 0, x: -14 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.3) }}
+                        className="str-dashed-row"
+                      >
                         <td className="py-3.5 pr-4">
                           <div className="font-semibold">{row.txId}</div>
                           <div className="text-xs text-(--s-sec)">{row.dealId}</div>
@@ -1535,13 +1593,13 @@ export default function AdminPage() {
                             )}
                           </div>
                         </td>
-                      </tr>
+                      </motion.tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 3: BUYER <-> SELLER DEAL ROOM */}
@@ -1683,10 +1741,16 @@ export default function AdminPage() {
                     className="mt-2.5 max-h-64 space-y-2.5 overflow-y-auto rounded-[14px] p-3.5"
                     style={{ background: "var(--s-bg)", border: "1px dashed var(--s-rule)" }}
                   >
-                    {activeDealMessages.map((m) => {
+                    {activeDealMessages.map((m, idx) => {
                       const pill = ROLE_PILL[m.senderRole] ?? ROLE_PILL.system;
                       return (
-                        <div key={m.id} className="str-surface p-3">
+                        <motion.div
+                          key={m.id}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.25) }}
+                          className="str-surface p-3"
+                        >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span
@@ -1701,7 +1765,7 @@ export default function AdminPage() {
                             <span className="text-[11px] text-(--s-sec)">{m.timestamp}</span>
                           </div>
                           <p className="mt-1.5 text-sm">{m.message}</p>
-                        </div>
+                        </motion.div>
                       );
                     })}
                     {activeDealMessages.length === 0 && (
